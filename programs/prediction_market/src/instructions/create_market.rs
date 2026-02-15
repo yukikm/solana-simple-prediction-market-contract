@@ -55,7 +55,8 @@ pub struct CreateMarket<'info> {
     /// Fee recipient's token account
     #[account(
         mut,
-        token::mint = token_mint
+        token::mint = token_mint,
+        constraint = fee_recipient_token_account.owner == config.fee_recipient @ PredictionMarketError::InvalidFeeRecipientTokenAccount
     )]
     pub fee_recipient_token_account: Account<'info, TokenAccount>,
 

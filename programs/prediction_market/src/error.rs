@@ -38,6 +38,8 @@ pub enum PredictionMarketError {
     NoPosition,
     #[msg("Already claimed")]
     AlreadyClaimed,
+    #[msg("Invalid fee recipient token account")]
+    InvalidFeeRecipientTokenAccount,
     #[msg("Overflow error")]
     Overflow,
 }

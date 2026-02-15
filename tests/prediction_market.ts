@@ -314,6 +314,36 @@ describe("prediction_market", () => {
       assert.equal(market.creationFee.toNumber(), fee);
     });
 
+    it("TC-MC-002b: should reject feeRecipientTokenAccount not owned by config.fee_recipient", async () => {
+      const nextMarketId = currentMarketId + 1;
+      const { marketPda, marketVaultPda } = getMarketPdas(nextMarketId);
+      const resolutionTime = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
+      const fee = usdc(10);
+
+      // Attack: creator routes the fee back to themselves by passing their own token account.
+      try {
+        await program.methods
+          .createMarket("Fee bypass attempt", new anchor.BN(resolutionTime), new anchor.BN(fee))
+          .accounts({
+            creator: alice.publicKey,
+            config: configPda,
+            market: marketPda,
+            marketVault: marketVaultPda,
+            tokenMint: tokenMint,
+            creatorTokenAccount: aliceTokenAccount,
+            // WRONG recipient account (owned by alice, not feeRecipient)
+            feeRecipientTokenAccount: aliceTokenAccount,
+            tokenProgram: TOKEN_PROGRAM_ID,
+            systemProgram: SystemProgram.programId,
+          })
+          .signers([alice])
+          .rpc();
+        assert.fail("Should have thrown error");
+      } catch (err: any) {
+        assert.include(err.message, "InvalidFeeRecipientTokenAccount");
+      }
+    });
+
     it("should create multiple markets", async () => {
       const marketId1 = await createMarket("Question 1?", 7 * 24 * 60 * 60, alice, aliceTokenAccount);
       const marketId2 = await createMarket("Question 2?", 7 * 24 * 60 * 60, alice, aliceTokenAccount);
